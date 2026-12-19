@@ -1,7 +1,7 @@
 // Brothers Dashboard: single-file React app (Vite + Supabase)
 // Setup: npm install @supabase/supabase-js
 // .env: VITE_SUPABASE_URL=...  VITE_SUPABASE_ANON_KEY=...
-// Replace src/App.jsx with this file.
+// Replace src/App.jsx with this file. Empty src/index.css.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 
@@ -11,12 +11,12 @@ const supabase = createClient(
 );
 
 const CATEGORY_COLORS = {
-  Fitness: "#2a9d8f",
-  Study: "#3d5a80",
-  Habits: "#e9a23b",
-  Skill: "#b5446e",
+  Fitness: "#4fd1b5",
+  Study: "#7aa2ff",
+  Habits: "#f5a524",
+  Skill: "#ff7ab6",
 };
-const colorFor = (c) => CATEGORY_COLORS[c] || "#6b7280";
+const colorFor = (c) => CATEGORY_COLORS[c] || "#9a98a0";
 
 function weekStart() {
   const d = new Date();
@@ -26,42 +26,68 @@ function weekStart() {
 }
 
 const css = `
-:root{--bg:#eef1f5;--panel:#fff;--ink:#14213d;--muted:#5d6b82;--line:#d6dce6;--gold:#f2b134;--good:#1f8a5b;--bad:#c43d3d;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1624;--panel:#18223a;--ink:#eef1f7;--muted:#9aa8c2;--line:#2b3a5c;--good:#46c58b;--bad:#ef7a7a;color-scheme:dark}}
+:root{--bg:#09090b;--glass:rgba(255,255,255,.045);--glass2:rgba(255,255,255,.08);--line:rgba(255,255,255,.09);--ink:#f4f1ea;--muted:#8f8c95;--gold:#f5a524;--gold2:#ffd27a;--good:#52d6a0;--bad:#ff7a7a;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.wrap{max-width:720px;margin:0 auto;padding:16px 16px 48px}
-h1,h2{font-family:Georgia,"Times New Roman",serif;margin:0}
-h1{font-size:26px}h2{font-size:19px;margin-bottom:10px}
-.top{display:flex;justify-content:space-between;align-items:center;margin:8px 0 16px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+body{margin:0;color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg) radial-gradient(900px 420px at 85% -10%,rgba(245,165,36,.16),transparent 60%) no-repeat;min-height:100vh}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em}
+h1{font-size:clamp(26px,5vw,38px)}h2{font-size:18px;margin-bottom:12px}
+.sub{color:var(--muted);font-size:13px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,#a35f00);display:grid;place-items:center;color:#1b1204;font-weight:800;font-size:20px;box-shadow:0 0 24px rgba(245,165,36,.4)}
+.user{display:flex;align-items:center;gap:10px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 14px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--glass2);display:grid;place-items:center;font-weight:700;color:var(--gold2)}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
-.btn{background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:10px 14px;font-weight:600}
-.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-bottom:10px}
+.btn{background:linear-gradient(180deg,#ffd27a,#f5a524);color:#1b1204;border:0;border-radius:999px;padding:10px 18px;font-weight:700}
+.btn.ghost{background:var(--glass);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn:disabled{opacity:.6}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input,select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.35);margin-bottom:10px}
+select{margin:0}
 .err{color:var(--bad);margin:8px 0}
-.board{list-style:none;margin:0;padding:0}
-.row{display:grid;grid-template-columns:40px 1fr auto auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.row:first-child{border-top:0}
-.rank{font-family:Georgia,serif;font-size:24px;text-align:center}
-.row.lead .rank{color:var(--gold)}
-.name{font-weight:600}.sub{color:var(--muted);font-size:13px}
-.pts{text-align:right}.pts b{font-size:20px}
-.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
-.task{display:flex;justify-content:space-between;gap:8px;text-align:left;background:var(--bg);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:8px;padding:10px}
+.panel{background:linear-gradient(160deg,var(--glass2),var(--glass));border:1px solid var(--line);border-radius:24px;padding:20px;margin-bottom:16px;backdrop-filter:blur(10px)}
+.stats{display:grid;grid-template-columns:1fr 1fr 1.7fr;gap:14px;margin-bottom:16px}
+.card{position:relative;overflow:hidden;min-height:170px;border-radius:24px;border:1px solid var(--line);padding:18px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,var(--glass2),rgba(255,255,255,.02))}
+.card.glow{background:radial-gradient(circle at 78% 8%,rgba(255,200,90,.75),rgba(245,165,36,.18) 38%,transparent 62%),linear-gradient(160deg,#17140f,#0d0c0a)}
+.card .big{font-size:clamp(34px,6vw,46px);font-weight:600;line-height:1}
+.pill{display:inline-block;background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px}
+.chart{display:flex;align-items:flex-end;gap:10px;height:96px;position:relative}
+.chart .avg{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,255,255,.35)}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;position:relative}
+.bar{width:100%;max-width:34px;border-radius:12px 12px 6px 6px;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.08))}
+.bar.peak{background:linear-gradient(180deg,var(--gold2),var(--gold))}
+.col span{font-size:11px;color:var(--muted)}
+.board{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:rgba(0,0,0,.28);border:1px solid var(--line)}
+.row.lead{border-color:rgba(245,165,36,.55);box-shadow:0 0 28px rgba(245,165,36,.16) inset}
+.rank{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--glass2)}
+.row.lead .rank{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1b1204}
+.name{font-weight:600}
+.pts{text-align:right}.pts b{font-size:22px}
+.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.task{display:flex;align-items:center;gap:10px;text-align:left;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:999px;padding:10px 12px 10px 16px;transition:border-color .15s,transform .1s}
+.task:hover{border-color:var(--c)}
+.task:active{transform:scale(.98)}
 .task:disabled{opacity:.5}
-.task .p{font-weight:700}.p.pos{color:var(--good)}.p.neg{color:var(--bad)}
-.cat{margin-bottom:14px}.cat h3{font-size:14px;margin:0 0 6px;color:var(--muted)}
-.bar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px}
-.bar span:first-child{width:70px;flex:none}
-.bar .track{flex:1;background:var(--bg);border-radius:4px;height:12px;overflow:hidden}
-.bar .fill{height:100%;background:var(--c)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c);flex:none}
+.task .txt{flex:1;min-width:0}
+.badge{font-weight:700;border-radius:999px;padding:4px 10px;background:var(--glass2)}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.cat{margin-bottom:16px}.cat h3{font-size:14px;margin-bottom:6px;color:var(--c)}
+.hb{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px}
+.hb>span:first-child{width:80px;flex:none;color:var(--muted)}
+.track{flex:1;background:rgba(255,255,255,.06);border-radius:999px;height:10px;overflow:hidden}
+.fill{display:block;height:100%;border-radius:999px;background:var(--c);box-shadow:0 0 12px var(--c)}
 .feed{list-style:none;margin:0;padding:0;font-size:14px}
-.feed li{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.feed li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
 .feed li:first-child{border-top:0}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px}
+.feed .btn{padding:6px 12px;font-size:13px}
+.formrow{display:grid;grid-template-columns:1fr 90px auto;gap:8px;margin-bottom:14px}
+.formrow input{margin:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#111;padding:10px 18px;border-radius:999px;font-weight:600}
+@media(max-width:720px){.stats{grid-template-columns:1fr 1fr}.stats .wide{grid-column:1/-1}.formrow{grid-template-columns:1fr 80px}.formrow .btn{grid-column:1/-1}}
 `;
 
 function Login() {
@@ -79,10 +105,15 @@ function Login() {
   }
 
   return (
-    <div className="wrap">
-      <div className="panel" style={{ marginTop: 48 }}>
-        <h1>Brothers Dashboard</h1>
-        <p className="sub">Sign in with the email and password set up for you.</p>
+    <div className="wrap" style={{ maxWidth: 440 }}>
+      <div className="panel" style={{ marginTop: 56 }}>
+        <div className="brand" style={{ marginBottom: 18 }}>
+          <div className="logo">B</div>
+          <div>
+            <h1 style={{ fontSize: 24 }}>Brothers Dashboard</h1>
+            <div className="sub">Sign in to log today's progress.</div>
+          </div>
+        </div>
         <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <input
           type="password"
@@ -112,8 +143,8 @@ function NameSetup({ userId, onDone }) {
   }
 
   return (
-    <div className="wrap">
-      <div className="panel" style={{ marginTop: 48 }}>
+    <div className="wrap" style={{ maxWidth: 440 }}>
+      <div className="panel" style={{ marginTop: 56 }}>
         <h2>What should we call you?</h2>
         <input placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} />
         {error && <div className="err">{error}</div>}
@@ -131,6 +162,7 @@ function Dashboard({ session }) {
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [busyTask, setBusyTask] = useState(null);
+  const [form, setForm] = useState({ name: "", category: "Fitness", points: 10 });
 
   const load = useCallback(async () => {
     const [p, t, l] = await Promise.all([
@@ -150,6 +182,13 @@ function Dashboard({ session }) {
   }, [load]);
 
   const taskById = useMemo(() => Object.fromEntries(tasks.map((t) => [t.id, t])), [tasks]);
+
+  // Shared tasks (user_id is null) plus my own active personal tasks
+  const visibleTasks = useMemo(
+    () => tasks.filter((t) => t.active && (t.user_id === null || t.user_id === me)),
+    [tasks, me]
+  );
+  const myTasks = useMemo(() => tasks.filter((t) => t.user_id === me && t.active), [tasks, me]);
 
   const board = useMemo(() => {
     if (!profiles) return [];
@@ -171,6 +210,31 @@ function Dashboard({ session }) {
     return rows;
   }, [profiles, logs, taskById]);
 
+  // Personal stats: today's points, last 7 days, logging streak
+  const stats = useMemo(() => {
+    const byDay = {};
+    logs
+      .filter((l) => l.user_id === me)
+      .forEach((l) => {
+        const k = new Date(l.created_at).toDateString();
+        byDay[k] = (byDay[k] || 0) + l.points;
+      });
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      days.push({ label: d.toLocaleDateString("en", { weekday: "short" }), v: byDay[d.toDateString()] || 0 });
+    }
+    let streak = 0;
+    const d = new Date();
+    if (byDay[d.toDateString()] === undefined) d.setDate(d.getDate() - 1);
+    while (byDay[d.toDateString()] !== undefined) {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    }
+    return { today: byDay[new Date().toDateString()] || 0, days, streak };
+  }, [logs, me]);
+
   const categories = useMemo(() => [...new Set(tasks.map((t) => t.category))], [tasks]);
   const maxCat = useMemo(
     () => Math.max(1, ...board.flatMap((b) => Object.values(b.byCat).map(Math.abs))),
@@ -187,19 +251,107 @@ function Dashboard({ session }) {
     load();
   }
 
+  async function addTask() {
+    const points = parseInt(form.points, 10);
+    if (!form.name.trim() || Number.isNaN(points)) {
+      return setError("Enter a task name and a whole number for points.");
+    }
+    setError("");
+    const { error } = await supabase
+      .from("tasks")
+      .insert({ name: form.name.trim(), category: form.category, points, user_id: me });
+    if (error) return setError(error.message);
+    setForm({ ...form, name: "" });
+    load();
+  }
+
+  async function editTask(t) {
+    const name = window.prompt("Task name", t.name);
+    if (name === null) return;
+    const pts = window.prompt("Points", String(t.points));
+    if (pts === null) return;
+    const points = parseInt(pts, 10);
+    if (!name.trim() || Number.isNaN(points)) return setError("Enter a name and a whole number.");
+    const { error } = await supabase.from("tasks").update({ name: name.trim(), points }).eq("id", t.id);
+    if (error) setError(error.message);
+    load();
+  }
+
+  async function archiveTask(t) {
+    // Archive instead of delete, so past logs keep their task name
+    const { error } = await supabase.from("tasks").update({ active: false }).eq("id", t.id);
+    if (error) setError(error.message);
+    load();
+  }
+
   if (error && !profiles) return <div className="wrap"><p className="err">{error}</p></div>;
-  if (!profiles) return <div className="wrap"><p>Loading…</p></div>;
+  if (!profiles) return <div className="wrap"><p className="sub">Loading…</p></div>;
   if (!profiles.some((p) => p.id === me)) return <NameSetup userId={me} onDone={load} />;
 
   const nameOf = (id) => profiles.find((p) => p.id === id)?.name || "Someone";
+  const myName = nameOf(me);
+  const myRow = board.findIndex((b) => b.id === me);
+  const myWeek = board[myRow]?.week ?? 0;
+  const maxDay = Math.max(1, ...stats.days.map((d) => d.v));
+  const peakIdx = stats.days.reduce((best, d, i, a) => (d.v > a[best].v ? i : best), 0);
+  const avg = stats.days.reduce((s, d) => s + Math.max(d.v, 0), 0) / 7;
 
   return (
     <div className="wrap">
       <div className="top">
-        <h1>Brothers Dashboard</h1>
-        <button className="btn ghost" onClick={() => supabase.auth.signOut()}>Sign out</button>
+        <div className="brand">
+          <div className="logo">B</div>
+          <div>
+            <h1>Stay on track today</h1>
+            <div className="sub">
+              {stats.today > 0 ? "Keep it going! You've scored today." : "Nothing logged yet today. Pick a task below."}
+            </div>
+          </div>
+        </div>
+        <div className="user">
+          <span>{myName}</span>
+          <span className="av">{myName[0]?.toUpperCase()}</span>
+          <button className="btn ghost" onClick={() => supabase.auth.signOut()}>Sign out</button>
+        </div>
       </div>
       {error && <div className="err">{error}</div>}
+
+      <div className="stats">
+        <div className="card glow">
+          <h3>Today</h3>
+          <div>
+            <div className="big">{stats.today}</div>
+            <div className="sub" style={{ color: "#e9dcc0" }}>points</div>
+          </div>
+        </div>
+        <div className="card">
+          <h3>This week</h3>
+          <div>
+            <div className="big">{myWeek}</div>
+            <span className="pill" style={{ marginTop: 8 }}>Rank {myRow + 1} of {board.length}</span>
+          </div>
+          <div className="sub">{stats.streak} day streak</div>
+        </div>
+        <div className="card wide">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <h3>Last 7 days</h3>
+            <span className="pill">Peak: {stats.days[peakIdx].label}</span>
+          </div>
+          <div className="chart">
+            <div className="avg" style={{ bottom: `${22 + (avg / maxDay) * 74}px` }} />
+            {stats.days.map((d, i) => (
+              <div className="col" key={i}>
+                <div
+                  className={`bar ${i === peakIdx && d.v > 0 ? "peak" : ""}`}
+                  style={{ height: `${Math.max(6, (Math.max(d.v, 0) / maxDay) * 74)}px` }}
+                  title={`${d.v} points`}
+                />
+                <span>{d.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
 
       <section className="panel">
         <h2>This week's leaderboard</h2>
@@ -211,7 +363,6 @@ function Dashboard({ session }) {
                 <div className="name">{b.name}{b.id === me ? " (you)" : ""}</div>
                 <div className="sub">All time: {b.total}</div>
               </span>
-              <span />
               <span className="pts"><b>{b.week}</b><div className="sub">this week</div></span>
             </li>
           ))}
@@ -220,9 +371,9 @@ function Dashboard({ session }) {
 
       <section className="panel">
         <h2>Log a task</h2>
-        {tasks.length === 0 && <p className="sub">No tasks yet. Add rows to the tasks table in Supabase.</p>}
+        {visibleTasks.length === 0 && <p className="sub">No tasks yet. Add your own in "My tasks" below.</p>}
         <div className="tasks">
-          {tasks.map((t) => (
+          {visibleTasks.map((t) => (
             <button
               key={t.id}
               className="task"
@@ -230,14 +381,51 @@ function Dashboard({ session }) {
               disabled={busyTask === t.id}
               onClick={() => logTask(t)}
             >
-              <span>
+              <span className="dot" />
+              <span className="txt">
                 {t.name}
-                <div className="sub">{t.category}</div>
+                <div className="sub">{t.category}{t.user_id ? ", personal" : ""}</div>
               </span>
-              <span className={`p ${t.points < 0 ? "neg" : "pos"}`}>{t.points > 0 ? "+" : ""}{t.points}</span>
+              <span className={`badge ${t.points < 0 ? "neg" : "pos"}`}>{t.points > 0 ? "+" : ""}{t.points}</span>
             </button>
           ))}
         </div>
+      </section>
+
+      <section className="panel">
+        <h2>My tasks</h2>
+        <p className="sub" style={{ marginTop: -6, marginBottom: 12 }}>Set your own goals. Only you see them in your log list.</p>
+        <input
+          placeholder="e.g. Workout 60 min, or 10k steps"
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+        />
+        <div className="formrow">
+          <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+            {[...new Set([...Object.keys(CATEGORY_COLORS), ...categories])].map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+          <input
+            type="number"
+            aria-label="Points"
+            value={form.points}
+            onChange={(e) => setForm({ ...form, points: e.target.value })}
+          />
+          <button className="btn" onClick={addTask}>Add task</button>
+        </div>
+        <ul className="feed">
+          {myTasks.map((t) => (
+            <li key={t.id}>
+              <span>{t.name} <span className="sub">({t.category}, {t.points} pts)</span></span>
+              <span>
+                <button className="btn ghost" onClick={() => editTask(t)}>Edit</button>{" "}
+                <button className="btn ghost" onClick={() => archiveTask(t)}>Remove</button>
+              </span>
+            </li>
+          ))}
+          {myTasks.length === 0 && <li className="sub">You have no personal tasks yet.</li>}
+        </ul>
       </section>
 
       <section className="panel">
@@ -248,9 +436,9 @@ function Dashboard({ session }) {
             {board.map((b) => {
               const v = b.byCat[c] || 0;
               return (
-                <div className="bar" key={b.id}>
+                <div className="hb" key={b.id}>
                   <span>{b.name}</span>
-                  <span className="track"><span className="fill" style={{ display: "block", width: `${(Math.abs(v) / maxCat) * 100}%` }} /></span>
+                  <span className="track"><span className="fill" style={{ width: `${(Math.abs(v) / maxCat) * 100}%` }} /></span>
                   <span>{v}</span>
                 </div>
               );
@@ -267,7 +455,7 @@ function Dashboard({ session }) {
               <span>
                 <b>{nameOf(l.user_id)}</b>: {taskById[l.task_id]?.name || "Task"}
               </span>
-              <span className={l.points < 0 ? "p neg" : "p pos"}>{l.points > 0 ? "+" : ""}{l.points}</span>
+              <span className={l.points < 0 ? "neg" : "pos"}>{l.points > 0 ? "+" : ""}{l.points}</span>
             </li>
           ))}
           {logs.length === 0 && <li className="sub">Nothing logged yet. Pick a task above.</li>}
