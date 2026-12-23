@@ -90,6 +90,18 @@ select option{background:#131210}
 .err{color:var(--bad);margin:8px 0}
 .panel{background:linear-gradient(160deg,var(--glass2),var(--glass));border:1px solid var(--line);border-radius:24px;padding:20px;margin-bottom:16px;backdrop-filter:blur(10px)}
 .homehead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.stats2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.card{position:relative;overflow:hidden;min-height:150px;border-radius:24px;border:1px solid var(--line);padding:18px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,var(--glass2),rgba(255,255,255,.02))}
+.card.glow{background:radial-gradient(circle at 78% 8%,rgba(255,200,90,.75),rgba(245,165,36,.18) 38%,transparent 62%),linear-gradient(160deg,#17140f,#0d0c0a)}
+.card .big{font-size:clamp(34px,7vw,46px);font-weight:600;line-height:1}
+.pill{display:inline-block;background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px}
+.chart{display:flex;align-items:flex-end;gap:10px;height:120px;position:relative}
+.chart .avg{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,255,255,.35)}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.col .bar{width:100%;max-width:40px;border-radius:12px 12px 6px 6px;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.08))}
+.col .bar.peak{background:linear-gradient(180deg,var(--gold2),var(--gold))}
+.col .val{font-size:11px;color:var(--ink)}
+.col .day{font-size:11px;color:var(--muted)}
 .tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .task{display:flex;align-items:center;gap:10px;text-align:left;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:999px;padding:10px 12px 10px 16px;transition:border-color .15s,transform .1s;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .task:hover{border-color:var(--c)}
@@ -335,6 +347,7 @@ function Dashboard({ session }) {
   const [period, setPeriod] = useState("day");
   const [catTab, setCatTab] = useState("Fitness");
   const [filter, setFilter] = useState("all");
+  const [who, setWho] = useState("all");
 
   const load = useCallback(async () => {
     const [p, t, l] = await Promise.all([
@@ -369,6 +382,30 @@ function Dashboard({ session }) {
     () => [...new Set([...CATEGORY_ORDER, ...tasks.map((t) => t.category)])],
     [tasks]
   );
+
+  // My points per day for the last 7 days, plus logging streak
+  const stats = useMemo(() => {
+    const byDay = {};
+    logs
+      .filter((l) => l.user_id === me)
+      .forEach((l) => {
+        const k = new Date(l.created_at).toDateString();
+        byDay[k] = (byDay[k] || 0) + l.points;
+      });
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = daysAgo(i);
+      days.push({ label: d.toLocaleDateString("en", { weekday: "short" }), v: byDay[d.toDateString()] || 0 });
+    }
+    let streak = 0;
+    const d = new Date();
+    if (byDay[d.toDateString()] === undefined) d.setDate(d.getDate() - 1);
+    while (byDay[d.toDateString()] !== undefined) {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    }
+    return { days, streak };
+  }, [logs, me]);
 
   function flash(msg) {
     setToast(msg);
@@ -436,11 +473,19 @@ function Dashboard({ session }) {
     .filter((l) => l.user_id === me && inPeriod(l, startOfToday()))
     .reduce((s, l) => s + l.points, 0);
 
+  const weekRows = ranking(weekStart());
+  const myWeek = weekRows.find((r) => r.id === me)?.pts ?? 0;
+  const myRank = weekRows.findIndex((r) => r.pts === myWeek) + 1;
+  const maxDay = Math.max(1, ...stats.days.map((d) => d.v));
+  const peakIdx = stats.days.reduce((best, d, i, a) => (d.v > a[best].v ? i : best), 0);
+  const avg = stats.days.reduce((s, d) => s + Math.max(d.v, 0), 0) / 7;
+
   const current = VIEWS.find((v) => v.key === view);
   const go = (key) => { setView(key); setMenuOpen(false); };
 
   const activitySince = FILTERS.find((f) => f.key === filter).since();
-  const activity = logs.filter((l) => inPeriod(l, activitySince));
+  const activity = logs.filter((l) => inPeriod(l, activitySince) && (who === "all" || l.user_id === who));
+  const activityTotal = activity.reduce((s, l) => s + l.points, 0);
 
   return (
     <div className="wrap">
@@ -464,6 +509,48 @@ function Dashboard({ session }) {
         </div>
       </header>
       {error && <div className="err">{error}</div>}
+
+      {view === "home" && (
+        <>
+          <div className="stats2">
+            <div className="card glow">
+              <h3>Today</h3>
+              <div>
+                <div className="big">{todayPts}</div>
+                <div className="sub" style={{ color: "#e9dcc0" }}>points</div>
+              </div>
+            </div>
+            <div className="card">
+              <h3>This week</h3>
+              <div>
+                <div className="big">{myWeek}</div>
+                <span className="pill" style={{ marginTop: 8 }}>Rank {myRank} of {weekRows.length}</span>
+              </div>
+              <div className="sub">{stats.streak} day streak</div>
+            </div>
+          </div>
+          <div className="card" style={{ marginBottom: 16, minHeight: 0, gap: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <h3>Last 7 days</h3>
+              {stats.days[peakIdx].v > 0 && <span className="pill">Peak: {stats.days[peakIdx].label}</span>}
+            </div>
+            <div className="chart">
+              <div className="avg" style={{ bottom: `${22 + (avg / maxDay) * 74}px` }} />
+              {stats.days.map((d, i) => (
+                <div className="col" key={i}>
+                  <span className="val">{d.v}</span>
+                  <div
+                    className={`bar ${i === peakIdx && d.v > 0 ? "peak" : ""}`}
+                    style={{ height: `${Math.max(6, (Math.max(d.v, 0) / maxDay) * 74)}px` }}
+                    title={`${d.v} points`}
+                  />
+                  <span className="day">{d.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
 
       {view === "home" && (
         <section className="panel">
@@ -501,6 +588,13 @@ function Dashboard({ session }) {
       {view === "activity" && (
         <section className="panel">
           <Tabs items={FILTERS} value={filter} onChange={setFilter} label="Activity filter" />
+          <Tabs
+            items={[{ key: "all", label: "Everyone" }, ...profiles.map((p) => ({ key: p.id, label: p.id === me ? `${p.name} (you)` : p.name }))]}
+            value={who}
+            onChange={setWho}
+            label="Person"
+          />
+          <p className="sub" style={{ marginTop: 0 }}>{activity.length} entries, {activityTotal} points</p>
           <ul className="feed">
             {activity.slice(0, 100).map((l) => (
               <li key={l.id}>
