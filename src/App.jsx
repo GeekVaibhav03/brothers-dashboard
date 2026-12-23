@@ -107,6 +107,11 @@ select option{background:#131210}
 .task:hover{border-color:var(--c)}
 .task:active{transform:scale(.98)}
 .task:disabled{opacity:.5}
+.task.done{opacity:.55;cursor:default}
+.task.done:hover{border-color:var(--line)}
+.task.done:active{transform:none}
+.task.done .txt{text-decoration:line-through;text-decoration-color:var(--gold)}
+.task.done .badge{color:var(--gold2)}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c);flex:none}
 .txt{flex:1;min-width:0}
 .badge{font-weight:700;border-radius:999px;padding:4px 10px;background:var(--glass2)}
@@ -238,7 +243,7 @@ function RankList({ rows, me, color }) {
 }
 
 // Tap to log, press and hold (or right-click, or F2) to edit
-function TaskPill({ t, busy, onLog, onHold }) {
+function TaskPill({ t, busy, done, onLog, onHold }) {
   const timer = useRef(null);
   const held = useRef(false);
   const start = () => {
@@ -248,9 +253,10 @@ function TaskPill({ t, busy, onLog, onHold }) {
   const stop = () => clearTimeout(timer.current);
   return (
     <button
-      className="task"
+      className={`task ${done ? "done" : ""}`}
       style={{ "--c": colorFor(t.category) }}
       disabled={busy}
+      aria-disabled={done}
       onPointerDown={start}
       onPointerUp={stop}
       onPointerLeave={stop}
@@ -259,6 +265,7 @@ function TaskPill({ t, busy, onLog, onHold }) {
       onKeyDown={(e) => (e.key === "F2" || e.key === "ContextMenu") && onHold(t)}
       onClick={() => {
         if (held.current) { held.current = false; return; }
+        if (done) return;
         onLog(t);
       }}
     >
@@ -267,7 +274,9 @@ function TaskPill({ t, busy, onLog, onHold }) {
         {t.name}
         <div className="sub">{t.category}{t.user_id ? ", personal" : ""}</div>
       </span>
-      <span className={`badge ${t.points < 0 ? "neg" : "pos"}`}>{t.points > 0 ? "+" : ""}{t.points}</span>
+      <span className={`badge ${done ? "" : t.points < 0 ? "neg" : "pos"}`}>
+        {done ? "✓" : `${t.points > 0 ? "+" : ""}${t.points}`}
+      </span>
     </button>
   );
 }
@@ -414,10 +423,15 @@ function Dashboard({ session }) {
 
   async function logTask(task) {
     setBusyTask(task.id);
-    const { error } = await supabase.from("logs").insert({ task_id: task.id, points: task.points });
+    const { data, error } = await supabase
+      .from("logs")
+      .insert({ task_id: task.id, points: task.points })
+      .select()
+      .single();
     setBusyTask(null);
     if (error) return setError(error.message);
     setError("");
+    setLogs((prev) => [data, ...prev]);
     flash(`Logged: ${task.name} (${task.points > 0 ? "+" : ""}${task.points})`);
     load();
   }
@@ -472,6 +486,10 @@ function Dashboard({ session }) {
   const todayPts = logs
     .filter((l) => l.user_id === me && inPeriod(l, startOfToday()))
     .reduce((s, l) => s + l.points, 0);
+
+  const doneToday = new Set(
+    logs.filter((l) => l.user_id === me && inPeriod(l, startOfToday())).map((l) => l.task_id)
+  );
 
   const weekRows = ranking(weekStart());
   const myWeek = weekRows.find((r) => r.id === me)?.pts ?? 0;
@@ -557,14 +575,14 @@ function Dashboard({ session }) {
           <div className="homehead">
             <div>
               <h2>Your tasks</h2>
-              <div className="sub">Tap to log. Press and hold to edit or remove.</div>
+              <div className="sub">Tap to log once a day. Press and hold to edit or remove.</div>
             </div>
             <button className="btn" onClick={() => setModal({})}>+ Add new task</button>
           </div>
           {visibleTasks.length === 0 && <p className="sub">No tasks yet. Use "Add new task" to create your first one.</p>}
           <div className="tasks">
             {visibleTasks.map((t) => (
-              <TaskPill key={t.id} t={t} busy={busyTask === t.id} onLog={logTask} onHold={holdTask} />
+              <TaskPill key={t.id} t={t} busy={busyTask === t.id} done={doneToday.has(t.id)} onLog={logTask} onHold={holdTask} />
             ))}
           </div>
         </section>
